@@ -30,7 +30,7 @@ info:
     url: https://github.com/invoicetronic/openapi/blob/main/LICENSE
   termsOfService: https://invoicetronic.com/tos
   title: Invoicetronic API
-  version: 1.20.3
+  version: 1.21.0
 servers:
 - url: /
 security:
@@ -637,12 +637,14 @@ paths:
       - log
   /receive/{id}:
     delete:
-      description: |-
+      description: |
         Permanently delete a receive invoice by its internal id. This action cannot be undone.
 
         **Receive** invoices are inbound purchase invoices received from suppliers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 24 hours in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).
 
         Inbound invoices are routed to your account via the recipient VAT number, or its fiscal code when the invoice has no VAT number, so the recipient company must exist in Invoicetronic for the invoice to be matched. If an invoice arrives before its company has been registered, it is held by our SDI infrastructure and automatically re-processed once the company is created—no invoice is lost. See [Prerequisites](https://invoicetronic.com/en/docs/prerequisites/) for the recommended setup order.
+
+        The `payload` is returned as plain XML text (`encoding` = `Xml`) when the original file is an XML encoded in UTF-8. Signed files (`.p7m`) and XML files in another encoding, such as ISO-8859-1 or windows-1252, are returned in Base64 (`encoding` = `Base64`) with the original file bytes: decode them before reading or storing the file. Always check `encoding` rather than the file extension.
       parameters:
       - description: Item id
         explode: false
@@ -684,12 +686,14 @@ paths:
       tags:
       - receive
     get:
-      description: |-
+      description: |
         Retrieve an incoming invoice by its internal id. The `id` is unique and assigned by the system when the invoice is received. Returns invoice metadata; set `include_payload` to true to include the full invoice content. The invoice is marked as read (`is_read` = true) only when `include_payload` is true.
 
         **Receive** invoices are inbound purchase invoices received from suppliers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 24 hours in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).
 
         Inbound invoices are routed to your account via the recipient VAT number, or its fiscal code when the invoice has no VAT number, so the recipient company must exist in Invoicetronic for the invoice to be matched. If an invoice arrives before its company has been registered, it is held by our SDI infrastructure and automatically re-processed once the company is created—no invoice is lost. See [Prerequisites](https://invoicetronic.com/en/docs/prerequisites/) for the recommended setup order.
+
+        The `payload` is returned as plain XML text (`encoding` = `Xml`) when the original file is an XML encoded in UTF-8. Signed files (`.p7m`) and XML files in another encoding, such as ISO-8859-1 or windows-1252, are returned in Base64 (`encoding` = `Base64`) with the original file bytes: decode them before reading or storing the file. Always check `encoding` rather than the file extension.
       parameters:
       - description: Item id
         explode: false
@@ -738,6 +742,8 @@ paths:
 
         The invoice is marked as read (`is_read` = true) and counted as an operation, same as when
         retrieving the full invoice with `include_payload=true`.
+
+        The payload is plain XML text or Base64 of the original file bytes, as described by the `encoding` field of the invoice metadata: signed files (`.p7m`) and XML files in an encoding other than UTF-8 are returned in Base64.
       parameters:
       - description: Item id
         explode: false
@@ -768,12 +774,14 @@ paths:
       - receive
   /receive:
     get:
-      description: |-
+      description: |
         Retrieve a paginated list of receive invoices. Results can be filtered by various criteria such as company, date ranges, sender, document number, and free-text search (`q`). Returns invoice metadata; set `include_payload` to true to include the full invoice content. Invoices are marked as read (`is_read` = true) only when `include_payload` is true.
 
         **Receive** invoices are inbound purchase invoices received from suppliers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 24 hours in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).
 
         Inbound invoices are routed to your account via the recipient VAT number, or its fiscal code when the invoice has no VAT number, so the recipient company must exist in Invoicetronic for the invoice to be matched. If an invoice arrives before its company has been registered, it is held by our SDI infrastructure and automatically re-processed once the company is created—no invoice is lost. See [Prerequisites](https://invoicetronic.com/en/docs/prerequisites/) for the recommended setup order.
+
+        The `payload` is returned as plain XML text (`encoding` = `Xml`) when the original file is an XML encoded in UTF-8. Signed files (`.p7m`) and XML files in another encoding, such as ISO-8859-1 or windows-1252, are returned in Base64 (`encoding` = `Base64`) with the original file bytes: decode them before reading or storing the file. Always check `encoding` rather than the file extension.
       parameters:
       - description: Company id
         explode: true
@@ -1277,6 +1285,10 @@ paths:
 
         You can also upload invoices via the [Dashboard](https://dashboard.invoicetronic.com).
 
+        ### File name and transmission data
+
+        When you don't provide a file name (`POST /send/xml`, `POST /send/json`, or `POST /send` without `file_name`), the file name is assigned by the system and `IdTrasmittente` and `ProgressivoInvio` are filled in when empty, never overwritten. When you provide one (`POST /send/file`, or `POST /send` with `file_name`), the file is transmitted as is and those fields are up to you; the name must follow the SDI convention, must not start with the reserved prefix `IT01180680397`, and must be unique for SDI: names already used on the platform are rejected with `409 Conflict`, while SDI itself rejects (code `00002`) a name it has already received through any channel. See [File name and transmission data](https://invoicetronic.com/en/docs/trasmissione/).
+
         ### Idempotency
 
         To protect against duplicate submissions caused by network retries, you can send an optional `Idempotency-Key` header with any unique, client-generated value (up to 255 characters).
@@ -1420,6 +1432,10 @@ paths:
         **Send** invoices are outbound sales invoices transmitted to customers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 15 days in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).
 
         You can also upload invoices via the [Dashboard](https://dashboard.invoicetronic.com).
+
+        ### File name and transmission data
+
+        When you don't provide a file name (`POST /send/xml`, `POST /send/json`, or `POST /send` without `file_name`), the file name is assigned by the system and `IdTrasmittente` and `ProgressivoInvio` are filled in when empty, never overwritten. When you provide one (`POST /send/file`, or `POST /send` with `file_name`), the file is transmitted as is and those fields are up to you; the name must follow the SDI convention, must not start with the reserved prefix `IT01180680397`, and must be unique for SDI: names already used on the platform are rejected with `409 Conflict`, while SDI itself rejects (code `00002`) a name it has already received through any channel. See [File name and transmission data](https://invoicetronic.com/en/docs/trasmissione/).
 
         ### Idempotency
 
@@ -1652,6 +1668,10 @@ paths:
 
         You can also upload invoices via the [Dashboard](https://dashboard.invoicetronic.com).
 
+        ### File name and transmission data
+
+        When you don't provide a file name (`POST /send/xml`, `POST /send/json`, or `POST /send` without `file_name`), the file name is assigned by the system and `IdTrasmittente` and `ProgressivoInvio` are filled in when empty, never overwritten. When you provide one (`POST /send/file`, or `POST /send` with `file_name`), the file is transmitted as is and those fields are up to you; the name must follow the SDI convention, must not start with the reserved prefix `IT01180680397`, and must be unique for SDI: names already used on the platform are rejected with `409 Conflict`, while SDI itself rejects (code `00002`) a name it has already received through any channel. See [File name and transmission data](https://invoicetronic.com/en/docs/trasmissione/).
+
         ### Idempotency
 
         To protect against duplicate submissions caused by network retries, you can send an optional `Idempotency-Key` header with any unique, client-generated value (up to 255 characters).
@@ -1797,6 +1817,10 @@ paths:
         **Send** invoices are outbound sales invoices transmitted to customers through Italy's SDI (Sistema di Interscambio). Preserved for two years in the live environment and 15 days in the [Sandbox](https://invoicetronic.com/en/docs/sandbox/).
 
         You can also upload invoices via the [Dashboard](https://dashboard.invoicetronic.com).
+
+        ### File name and transmission data
+
+        When you don't provide a file name (`POST /send/xml`, `POST /send/json`, or `POST /send` without `file_name`), the file name is assigned by the system and `IdTrasmittente` and `ProgressivoInvio` are filled in when empty, never overwritten. When you provide one (`POST /send/file`, or `POST /send` with `file_name`), the file is transmitted as is and those fields are up to you; the name must follow the SDI convention, must not start with the reserved prefix `IT01180680397`, and must be unique for SDI: names already used on the platform are rejected with `409 Conflict`, while SDI itself rejects (code `00002`) a name it has already received through any channel. See [File name and transmission data](https://invoicetronic.com/en/docs/trasmissione/).
 
         ### Idempotency
 
@@ -2604,9 +2628,9 @@ paths:
         | 7 | `Scartato` | Rejected by the SDI. |
         | 8 | `AccettatoDalDestinatario` | Accepted by the recipient. Only relevant for public administration entities. |
         | 9 | `RifiutatoDalDestinatario` | Rejected by the recipient. Only relevant for public administration entities. |
-        | 10 | `ImpossibilitaDiRecapito` | Available on the recipient's tax drawer, but it was not possible to deliver it to the recipient's reception system. |
+        | 10 | `ImpossibilitaDiRecapito` | It was not possible to deliver the document to the recipient's reception system. For private recipients, it is available on the recipient's tax drawer. For public administration entities, the SDI has issued the attestation of transmission with impossibility of delivery (AT): you can deliver the invoice to the entity directly. This case is extremely rare. |
         | 11 | `DecorrenzaTermini` | A public administration entity has not responded for more than 15 days. The document is considered delivered. |
-        | 12 | `AttestazioneTrasmissioneFattura` | A public administration entity has received the document, but has not yet processed it. |
+        | 12 | `AttestazioneTrasmissioneFattura` | Not used. The attestation of transmission with impossibility of delivery (AT) is reported as `ImpossibilitaDiRecapito`. |
 
         **Cost:** Querying this endpoint is free and does not count as an operation against your plan limits.
 
@@ -2633,6 +2657,77 @@ paths:
       summary: Get an update by id
       tags:
       - update
+  /update/{id}/notification:
+    get:
+      description: |
+        Download the original file of the SDI notification behind an update, byte for byte as the SDI issued it, signed.
+        Useful to archive the receipts alongside the invoices: the update itself only carries the data extracted from the
+        file (`state`, `description`, `message_id`, `errors`).
+
+        ### Response
+
+        - **RC, NS, MC, NE, DT** notifications: `application/xml`, the signed XML file.
+        - **AT** attestation (transmission with impossibility of delivery, state `ImpossibilitaDiRecapito` for a public
+          administration recipient): `application/zip`, the zip issued by the SDI with the invoice and the signed
+          attestation. Deliver it to the public administration as it is.
+
+        The SDI file name (e.g. `IT01234567890_00001_RC_001.xml`, or `.zip` for the AT) is in the `Content-Disposition`
+        header.
+
+        ### When the file is not available
+
+        The response is `404` with `code` set to `notification_not_available` when the update has no file:
+
+        - updates in the `Inviato` state, which does not come from an SDI notification;
+        - updates received before this endpoint was released.
+
+        A plain `404` without `code` means that the update does not exist or is not visible to your API key.
+
+        In the Sandbox the files are generated by the simulator with the same structure as the real ones, but they are not
+        signed.
+
+        ### Billing
+
+        The first successful download of each file counts as one operation; downloading the same file again is free. A `404`
+        is never charged, and the Sandbox is free as usual. When the operations are used up the endpoint answers `403`, also
+        for files already downloaded. Downloading the file does not mark the update as read (`is_read`).
+      parameters:
+      - description: Item id
+        explode: false
+        in: path
+        name: id
+        required: true
+        schema:
+          format: int32
+          type: integer
+        style: simple
+      responses:
+        "200":
+          content:
+            application/xml:
+              schema:
+                format: binary
+                type: string
+            application/zip:
+              schema:
+                format: binary
+                type: string
+          description: OK
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+          description: Forbidden
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+          description: Not Found
+      summary: Get the original SDI notification file of an update
+      tags:
+      - update
   /update:
     get:
       description: |-
@@ -2650,9 +2745,9 @@ paths:
         | 7 | `Scartato` | Rejected by the SDI. |
         | 8 | `AccettatoDalDestinatario` | Accepted by the recipient. Only relevant for public administration entities. |
         | 9 | `RifiutatoDalDestinatario` | Rejected by the recipient. Only relevant for public administration entities. |
-        | 10 | `ImpossibilitaDiRecapito` | Available on the recipient's tax drawer, but it was not possible to deliver it to the recipient's reception system. |
+        | 10 | `ImpossibilitaDiRecapito` | It was not possible to deliver the document to the recipient's reception system. For private recipients, it is available on the recipient's tax drawer. For public administration entities, the SDI has issued the attestation of transmission with impossibility of delivery (AT): you can deliver the invoice to the entity directly. This case is extremely rare. |
         | 11 | `DecorrenzaTermini` | A public administration entity has not responded for more than 15 days. The document is considered delivered. |
-        | 12 | `AttestazioneTrasmissioneFattura` | A public administration entity has received the document, but has not yet processed it. |
+        | 12 | `AttestazioneTrasmissioneFattura` | Not used. The attestation of transmission with impossibility of delivery (AT) is reported as `ImpossibilitaDiRecapito`. |
 
         **Cost:** Querying this endpoint is free and does not count as an operation against your plan limits.
 
@@ -3560,9 +3655,11 @@ components:
           nullable: true
           type: string
         payload:
-          description: "Xml payload. This is the actual xml content, as string. On\
-            \ send, it can be base64 encoded. If it's not, it will be encoded before\
-            \ sending. It is guaranteed to be encrypted at rest."
+          description: "Invoice file content, as plain XML text or Base64 of the original\
+            \ file bytes, as described by `encoding`. On send, it can be Base64 encoded\
+            \ or plain XML. Received signed files (.p7m) and XML files in an encoding\
+            \ other than UTF-8 are returned in Base64. It is guaranteed to be encrypted\
+            \ at rest."
           example: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cDpGYXR0dXJhRWxldHRyb25pY2EgLi4uPjwvcDpGYXR0dXJhRWxldHRyb25pY2E+
           minLength: 1
           type: string
@@ -3702,9 +3799,11 @@ components:
           nullable: true
           type: string
         payload:
-          description: "Xml payload. This is the actual xml content, as string. On\
-            \ send, it can be base64 encoded. If it's not, it will be encoded before\
-            \ sending. It is guaranteed to be encrypted at rest."
+          description: "Invoice file content, as plain XML text or Base64 of the original\
+            \ file bytes, as described by `encoding`. On send, it can be Base64 encoded\
+            \ or plain XML. Received signed files (.p7m) and XML files in an encoding\
+            \ other than UTF-8 are returned in Base64. It is guaranteed to be encrypted\
+            \ at rest."
           example: PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48cDpGYXR0dXJhRWxldHRyb25pY2EgLi4uPjwvcDpGYXR0dXJhRWxldHRyb25pY2E+
           minLength: 1
           type: string
@@ -3836,7 +3935,8 @@ components:
         operation_left: 0
       properties:
         operation_left:
-          description: Operations (invoices and validations) left.
+          description: "Operations left (sent and received invoices, validations,\
+            \ notification file downloads)."
           format: int32
           type: integer
         signature_left:
@@ -4283,9 +4383,10 @@ components:
             \ `true`."
           type: boolean
         secret:
-          description: "The secret used to generate webhook signatures, only returned\
-            \ on creation. You should store this value securely and validate it on\
-            \ every call, to ensure that the caller is InvoicetronicApi."
+          description: "The secret used to generate webhook signatures. It is generated\
+            \ on creation and returned whenever the webhook is read. It cannot be\
+            \ changed: a value sent on update is ignored. Use it to validate the signature\
+            \ of every call, to ensure that the caller is InvoicetronicApi."
           example: wh_sec_1a2b3c4d5e6f7g8h9i0j
           nullable: true
           type: string
@@ -4308,6 +4409,7 @@ components:
         failure_notified_at:
           description: Timestamp of the last failure notification email sent for this
             webhook. Set by the notifier service; reset to null on successful delivery.
+            A value sent on update is ignored.
           format: date-time
           nullable: true
           readOnly: true
